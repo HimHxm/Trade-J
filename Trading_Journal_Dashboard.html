@@ -1,0 +1,380 @@
+
+<!DOCTYPE html>
+<html lang="th">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SMC Trading Journal Dashboard</title>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+        :root {
+            --bg-color: #f4f7f6;
+            --card-bg: #ffffff;
+            --primary: #2563eb;
+            --success: #10b981;
+            --danger: #ef4444;
+            --text-main: #1f2937;
+            --border: #e5e7eb;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji';
+            background-color: var(--bg-color);
+            color: var(--text-main);
+            margin: 0;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 1100px;
+            margin: 0 auto;
+        }
+
+        header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 25px;
+        }
+
+        h1 { margin: 0; font-size: 24px; color: var(--primary); }
+
+        .dashboard-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 15px;
+            margin-bottom: 25px;
+        }
+
+        .stat-card {
+            background: var(--card-bg);
+            padding: 20px;
+            border-radius: 12px;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.05);
+            border: 1px solid var(--border);
+            text-align: center;
+        }
+
+        .stat-card h3 {
+            margin: 0 0 10px 0;
+            font-size: 14px;
+            color: #6b7280;
+            text-transform: uppercase;
+        }
+
+        .stat-card .value {
+            font-size: 22px;
+            font-weight: bold;
+        }
+
+        .main-content {
+            display: grid;
+            grid-template-columns: 1fr;
+            gap: 25px;
+        }
+
+        .card {
+            background: var(--card-bg);
+            padding: 25px;
+            border-radius: 12px;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.05);
+            border: 1px solid var(--border);
+        }
+
+        .form-group {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+            gap: 15px;
+            align-items: end;
+        }
+
+        label { display: block; margin-bottom: 5px; font-size: 13px; font-weight: 600; }
+
+        input {
+            width: 100%;
+            padding: 10px;
+            border: 1px solid var(--border);
+            border-radius: 6px;
+            box-sizing: border-box;
+        }
+
+        button {
+            padding: 10px 20px;
+            background: var(--primary);
+            color: white;
+            border: none;
+            border-radius: 6px;
+            cursor: pointer;
+            font-weight: 600;
+        }
+
+        button:hover { opacity: 0.9; }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 20px;
+        }
+
+        th {
+            text-align: left;
+            padding: 12px;
+            border-bottom: 2px solid var(--border);
+            font-size: 14px;
+        }
+
+        td {
+            padding: 12px;
+            border-bottom: 1px solid var(--border);
+            font-size: 14px;
+        }
+
+        .pos { color: var(--success); font-weight: 600; }
+        .neg { color: var(--danger); font-weight: 600; }
+
+        .chart-container {
+            height: 300px;
+            margin-top: 20px;
+        }
+
+        .delete-btn {
+            color: var(--danger);
+            cursor: pointer;
+            background: none;
+            border: none;
+            font-size: 18px;
+        }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <header>
+        <h1>Trading Journal Dashboard (SMC)</h1>
+        <div>
+            <label>ทุนเริ่มต้น ($):</label>
+            <input type="number" id="initialCapital" value="10000" style="width: 120px;" onchange="updateDashboard()">
+        </div>
+    </header>
+
+    <div class="dashboard-grid">
+        <div class="stat-card">
+            <h3>Max DD</h3>
+            <div id="maxDD" class="value neg">0%</div>
+        </div>
+        <div class="stat-card">
+            <h3>Port Growth</h3>
+            <div id="portGrowth" class="value">0%</div>
+        </div>
+        <div class="stat-card">
+            <h3>Peak</h3>
+            <div id="peak" class="value">$0</div>
+        </div>
+        <div class="stat-card">
+            <h3>Profit Factor</h3>
+            <div id="profitFactor" class="value">0.00</div>
+        </div>
+        <div class="stat-card">
+            <h3>R Expectancy</h3>
+            <div id="rExpectancy" class="value">0.00</div>
+        </div>
+        <div class="stat-card">
+            <h3>Recovery Factor</h3>
+            <div id="recoveryFactor" class="value">0.00</div>
+        </div>
+    </div>
+
+    <div class="main-content">
+        <div class="card">
+            <h2>เพิ่มข้อมูลการเทรด</h2>
+            <div class="form-group">
+                <div>
+                    <label>วันที่</label>
+                    <input type="date" id="tradeDate">
+                </div>
+                <div>
+                    <label>คู่เงิน</label>
+                    <input type="text" id="tradePair" placeholder="เช่น XAU/USD">
+                </div>
+                <div>
+                    <label>Risk ($)</label>
+                    <input type="number" id="tradeRisk" placeholder="100">
+                </div>
+                <div>
+                    <label>P/L ($)</label>
+                    <input type="number" id="tradePL" placeholder="250 หรือ -100">
+                </div>
+                <button onclick="addTrade()">บันทึกข้อมูล</button>
+            </div>
+        </div>
+
+        <div class="card">
+            <h2>Equity Curve</h2>
+            <div class="chart-container">
+                <canvas id="equityChart"></canvas>
+            </div>
+        </div>
+
+        <div class="card">
+            <h2>ประวัติการเทรด</h2>
+            <table id="tradeTable">
+                <thead>
+                    <tr>
+                        <th>วันที่</th>
+                        <th>คู่เงิน</th>
+                        <th>Risk ($)</th>
+                        <th>P/L ($)</th>
+                        <th>R Multiple</th>
+                        <th>Equity ($)</th>
+                        <th></th>
+                    </tr>
+                </thead>
+                <tbody></tbody>
+            </table>
+            <button onclick="clearAllData()" style="margin-top: 20px; background: #6b7280;">ล้างข้อมูลทั้งหมด</button>
+        </div>
+    </div>
+</div>
+
+<script>
+    let trades = JSON.parse(localStorage.getItem('trading_data')) || [];
+    let myChart;
+
+    document.getElementById('tradeDate').valueAsDate = new Date();
+
+    function addTrade() {
+        const date = document.getElementById('tradeDate').value;
+        const pair = document.getElementById('tradePair').value;
+        const risk = parseFloat(document.getElementById('tradeRisk').value);
+        const pl = parseFloat(document.getElementById('tradePL').value);
+
+        if (!date || !pair || isNaN(risk) || isNaN(pl)) {
+            alert('กรุณากรอกข้อมูลให้ครบถ้วน');
+            return;
+        }
+
+        const trade = { id: Date.now(), date, pair, risk, pl };
+        trades.push(trade);
+        saveData();
+        updateDashboard();
+        
+        // Reset Inputs
+        document.getElementById('tradePair').value = '';
+        document.getElementById('tradeRisk').value = '';
+        document.getElementById('tradePL').value = '';
+    }
+
+    function deleteTrade(id) {
+        trades = trades.filter(t => t.id !== id);
+        saveData();
+        updateDashboard();
+    }
+
+    function clearAllData() {
+        if(confirm('ยืนยันที่จะลบข้อมูลการเทรดทั้งหมดหรือไม่?')) {
+            trades = [];
+            saveData();
+            updateDashboard();
+        }
+    }
+
+    function saveData() {
+        localStorage.setItem('trading_data', JSON.stringify(trades));
+    }
+
+    function updateDashboard() {
+        const initial = parseFloat(document.getElementById('initialCapital').value) || 0;
+        const tbody = document.querySelector('#tradeTable tbody');
+        tbody.innerHTML = '';
+
+        let currentEquity = initial;
+        let peakEquity = initial;
+        let maxDDAmount = 0;
+        let grossProfit = 0;
+        let grossLoss = 0;
+        let totalR = 0;
+        
+        const equityHistory = [initial];
+        const labels = ['Start'];
+
+        trades.forEach((trade, index) => {
+            currentEquity += trade.pl;
+            equityHistory.push(currentEquity);
+            labels.push(`Trade ${index + 1}`);
+
+            // Metrics Logic
+            if (trade.pl > 0) grossProfit += trade.pl;
+            else grossLoss += Math.abs(trade.pl);
+            
+            totalR += (trade.pl / trade.risk);
+
+            if (currentEquity > peakEquity) peakEquity = currentEquity;
+            
+            let currentDD = peakEquity - currentEquity;
+            if (currentDD > maxDDAmount) maxDDAmount = currentDD;
+
+            // Update Table
+            const rMultiple = (trade.pl / trade.risk).toFixed(2);
+            const row = tbody.insertRow();
+            row.innerHTML = `
+                <td>${trade.date}</td>
+                <td>${trade.pair}</td>
+                <td>${trade.risk}</td>
+                <td class="${trade.pl >= 0 ? 'pos' : 'neg'}">${trade.pl}</td>
+                <td>${rMultiple}R</td>
+                <td>${currentEquity.toFixed(2)}</td>
+                <td><button class="delete-btn" onclick="deleteTrade(${trade.id})">×</button></td>
+            `;
+        });
+
+        // Display Calculations
+        const growth = ((currentEquity - initial) / initial * 100).toFixed(2);
+        const maxDDPercent = ((maxDDAmount / peakEquity) * 100).toFixed(2);
+        const pf = grossLoss === 0 ? grossProfit.toFixed(2) : (grossProfit / grossLoss).toFixed(2);
+        const rExp = trades.length === 0 ? 0 : (totalR / trades.length).toFixed(2);
+        const recFactor = maxDDAmount === 0 ? 0 : ((currentEquity - initial) / maxDDAmount).toFixed(2);
+
+        document.getElementById('portGrowth').innerText = growth + '%';
+        document.getElementById('portGrowth').className = 'value ' + (growth >= 0 ? 'pos' : 'neg');
+        document.getElementById('maxDD').innerText = maxDDPercent + '%';
+        document.getElementById('peak').innerText = '$' + peakEquity.toFixed(2);
+        document.getElementById('profitFactor').innerText = pf;
+        document.getElementById('rExpectancy').innerText = rExp + ' R';
+        document.getElementById('recoveryFactor').innerText = recFactor;
+
+        updateChart(labels, equityHistory);
+    }
+
+    function updateChart(labels, data) {
+        if (myChart) myChart.destroy();
+        const ctx = document.getElementById('equityChart').getContext('2d');
+        myChart = new Chart(ctx, {
+            type: 'line',
+            data: {
+                labels: labels,
+                datasets: [{
+                    label: 'Equity Curve ($)',
+                    data: data,
+                    borderColor: '#2563eb',
+                    backgroundColor: 'rgba(37, 99, 235, 0.1)',
+                    fill: true,
+                    tension: 0.3
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: { legend: { display: false } },
+                scales: {
+                    y: { beginAtZero: false }
+                }
+            }
+        });
+    }
+
+    // Initialize
+    updateDashboard();
+</script>
+
+</body>
+</html>
